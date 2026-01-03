@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Study Planner 2026 Mobile</title>
+    <style>
+        :root {
+            --bg-dark: #121212;
+            --card-dark: #1e1e1e;
+            --text-main: #e0e0e0;
+            --text-dim: #b0b0b0;
+            --accent: #3b82f6; 
+            --border: #333;
+            --nav-height: 65px;
+        }
+        
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body { 
+            font-family: 'Pretendard', sans-serif; 
+            background-color: var(--bg-dark); 
+            color: var(--text-main); 
+            margin: 0; 
+            padding: 15px;
+            padding-bottom: calc(var(--nav-height) + 20px);
+        }
+        
+        h2 { font-size: 1.4em; margin-bottom: 20px; text-align: center; }
+
+        .tabs { 
+            display: flex; 
+            position: fixed; 
+            bottom: 0; 
+            left: 0; 
+            width: 100%; 
+            height: var(--nav-height); 
+            background: #1a1a1a; 
+            border-top: 1px solid var(--border);
+            z-index: 1000;
+        }
+        .tab-btn { 
+            flex: 1; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            cursor: pointer; 
+            border: none; 
+            background: none; 
+            color: var(--text-dim); 
+            font-size: 0.8em;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+        .tab-btn.active { color: var(--accent); }
+        .tab-btn span { font-size: 1.5em; margin-bottom: 4px; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .section-title { margin: 20px 0 10px; color: var(--accent); font-size: 1.1em; }
+        .input-group { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 12px; 
+            background: #252525; 
+            padding: 15px; 
+            border-radius: 12px; 
+            margin-bottom: 20px; 
+        }
+        .row { display: flex; gap: 8px; width: 100%; align-items: center; }
+        
+        input, select, button { 
+            padding: 12px; 
+            border: 1px solid var(--border); 
+            border-radius: 8px; 
+            background: #2c2c2c; 
+            color: white; 
+            font-size: 0.95em;
+        }
+        input[type="text"], select { flex: 1; width: 100%; }
+        button { background: var(--accent); color: white; font-weight: bold; border: none; cursor: pointer; }
+
+        .color-palette { display: flex; gap: 8px; flex-wrap: wrap; margin: 5px 0; }
+        .color-dot { width: 32px; height: 32px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+        .color-dot.selected { border-color: white; transform: scale(1.1); }
+
+        .todo-item { 
+            display: flex; 
+            flex-direction: column;
+            gap: 8px;
+            padding: 15px; 
+            background: #1e1e1e;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border: 1px solid var(--border);
+        }
+        .todo-top { display: flex; align-items: center; gap: 10px; width: 100%; }
+        .todo-item.completed { opacity: 0.5; }
+        .tag { padding: 4px 10px; border-radius: 6px; font-size: 0.75em; font-weight: bold; color: white; }
+
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        #calendar-container { 
+            display: grid; 
+            grid-template-columns: repeat(7, 1fr); 
+            background: var(--border); 
+            gap: 1px; 
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .day-header { background: #252525; padding: 8px 0; text-align: center; font-size: 0.8em; color: var(--accent); }
+        .day { min-height: 70px; background: var(--card-dark); padding: 4px; font-size: 0.8em; position: relative; }
+        .event-mini { font-size: 0.8em; margin-top: 2px; height: 4px; border-radius: 2px; overflow: hidden; text-indent: -999px; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 2000; justify-content: center; align-items: center; }
+        .modal-content { 
+            background: var(--card-dark); 
+            padding: 20px; 
+            border-radius: 15px; 
+            width: 95%; 
+            max-height: 80vh; 
+            overflow-y: auto;
+        }
+        .close-btn { float: right; cursor: pointer; font-size: 1.5em; }
+        .edit-btn { background: #444; font-size: 0.8em; padding: 5px 10px; }
+    </style>
+</head>
+<body>
+
+    <h2>🎯 Study Planner 2026</h2>
+
+    <div id="settings-tab" class="tab-content">
+        <h3 class="section-title">🏷️ 카테고리 관리</h3>
+        <div class="input-group">
+            <input type="text" id="new-cat-name" placeholder="과목명 또는 유형">
+            <div class="color-palette" id="color-palette"></div>
+            <div class="row">
+                <input type="color" id="new-cat-color" value="#3b82f6" style="width:50px; padding:2px;">
+                <button style="flex:1" onclick="addCategory()">카테고리 생성</button>
+            </div>
+            <div id="category-chips" style="display:flex; gap:8px; flex-wrap: wrap; margin-top:10px;"></div>
+        </div>
+    </div>
+
+    <div id="todo-tab" class="tab-content active">
+        <h3 class="section-title">📝 새로운 할 일</h3>
+        <div class="input-group">
+            <input type="text" id="todo-text" placeholder="어떤 공부를 할까요?">
+            <div class="row">
+                <select id="todo-date-type" onchange="toggleDateType()">
+                    <option value="deadline">마감일</option>
+                    <option value="period">기간</option>
+                </select>
+                <select id="todo-cat-select"><option value="">카테고리 선택</option></select>
+            </div>
+            <div class="row">
+                <input type="date" id="todo-date">
+                <span id="period-wave" style="display:none;">~</span>
+                <input type="date" id="todo-end-date" style="display:none;">
+            </div>
+            <div class="row">
+                <label style="font-size:0.9em; flex:1"><input type="checkbox" id="todo-show-cal" checked> 달력에 표시</label>
+                <button onclick="addItem('todo')" style="padding: 10px 30px;">추가</button>
+            </div>
+        </div>
+        <div id="todo-list"></div>
+    </div>
+
+    <div id="calendar-tab" class="tab-content">
+        <h3 class="section-title">📅 일정 및 달력</h3>
+        <div class="input-group">
+            <input type="text" id="event-text" placeholder="중요 일정 명칭">
+            <div class="row">
+                <input type="date" id="event-date">
+                <select id="event-cat-select"><option value="">카테고리</option></select>
+                <button onclick="addItem('event')">추가</button>
+            </div>
+        </div>
+
+        <div class="calendar-header">
+            <button onclick="changeMonth(-1)">◀</button>
+            <h3 id="current-month-display" style="margin:0; font-size:1.1em;"></h3>
+            <button onclick="changeMonth(1)">▶</button>
+        </div>
+        <div id="calendar-container"></div>
+    </div>
+
+    <nav class="tabs">
+        <button class="tab-btn" onclick="openTab('settings-tab')"><span>⚙️</span>카테고리</button>
+        <button class="tab-btn active" onclick="openTab('todo-tab')"><span>📝</span>할 일</button>
+        <button class="tab-btn" onclick="openTab('calendar-tab')"><span>📅</span>달력</button>
+    </nav>
+
+    <div id="detail-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <h3 id="modal-date-title" style="color: var(--accent); font-size: 1.1em;"></h3>
+            <hr style="border: 0.5px solid var(--border);">
+            <h4 style="margin:15px 0 10px">📌 할 일</h4>
+            <div id="modal-todo-list"></div>
+            <h4 style="margin:20px 0 10px">📅 일정</h4>
+            <div id="modal-event-list"></div>
+        </div>
+    </div>
+
+    <script>
+        let items = []; 
+        let categories = []; 
+        let currentDate = new Date(2026, 0, 1);
+        const recommendedColors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4', '#a3e635'];
+
+        // 1. 페이지 로드 시 데이터 불러오기 및 초기화
+        window.onload = () => {
+            const savedItems = localStorage.getItem('study_items');
+            const savedCats = localStorage.getItem('study_cats');
+            
+            if(savedItems) items = JSON.parse(savedItems);
+            if(savedCats) {
+                categories = JSON.parse(savedCats);
+                updateCatSelects();
+                renderCategoryChips();
+            }
+
+            const now = new Date();
+            const today = new Date(now.getTime() + (9*60*60*1000)).toISOString().split('T')[0];
+            document.getElementById('todo-date').value = today;
+            document.getElementById('todo-end-date').value = today;
+            document.getElementById('event-date').value = today;
+            
+            initPalette();
+            renderCalendar();
+            renderTodoList(); 
+        }
+
+        // 2. 데이터 저장 함수
+        function saveData() {
+            localStorage.setItem('study_items', JSON.stringify(items));
+            localStorage.setItem('study_cats', JSON.stringify(categories));
+        }
+
+        function initPalette() {
+            const palette = document.getElementById('color-palette');
+            recommendedColors.forEach(color => {
+                const dot = document.createElement('div');
+                dot.className = 'color-dot';
+                dot.style.backgroundColor = color;
+                dot.onclick = () => {
+                    document.getElementById('new-cat-color').value = color;
+                    document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('selected'));
+                    dot.classList.add('selected');
+                };
+                palette.appendChild(dot);
+            });
+        }
+
+        function toggleDateType() {
+            const isPeriod = document.getElementById('todo-date-type').value === 'period';
+            document.getElementById('todo-end-date').style.display = isPeriod ? 'inline-block' : 'none';
+            document.getElementById('period-wave').style.display = isPeriod ? 'inline-block' : 'none';
+        }
+
+        function openTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        function addCategory() {
+            const name = document.getElementById('new-cat-name').value;
+            const color = document.getElementById('new-cat-color').value;
+            if(!name) return;
+            categories.push({ id: Date.now(), name, color });
+            
+            saveData(); // 저장
+            updateCatSelects();
+            renderCategoryChips();
+            document.getElementById('new-cat-name').value = '';
+        }
+
+        function renderCategoryChips() {
+            document.getElementById('category-chips').innerHTML = categories.map(cat => `
+                <span class="tag" style="background:${cat.color}; padding:8px 12px; cursor:pointer;" onclick="editCategory(${cat.id})">${cat.name} ✎</span>
+            `).join('');
+        }
+
+        function updateCatSelects() {
+            const selects = [document.getElementById('todo-cat-select'), document.getElementById('event-cat-select')];
+            selects.forEach(select => {
+                const currentVal = select.value;
+                select.innerHTML = '<option value="">카테고리 선택</option>';
+                categories.forEach(cat => select.innerHTML += `<option value="${cat.id}">${cat.name}</option>`);
+                select.value = currentVal;
+            });
+        }
+
+        function addItem(type) {
+            const text = document.getElementById(`${type}-text`).value;
+            const date = document.getElementById(`${type}-date`).value;
+            const catId = document.getElementById(`${type}-cat-select`).value;
+            if(!text || !date || !catId) return alert("필수 내용을 채워주세요!");
+
+            items.push({
+                id: Date.now(), type, text, date,
+                endDate: type === 'todo' && document.getElementById('todo-date-type').value === 'period' ? document.getElementById('todo-end-date').value : null,
+                catId: parseInt(catId), completed: false,
+                showInCal: type === 'todo' ? document.getElementById('todo-show-cal').checked : true
+            });
+
+            saveData(); // 저장
+            document.getElementById(`${type}-text`).value = '';
+            renderTodoList(); 
+            renderCalendar();
+        }
+
+        function renderTodoList() {
+            document.getElementById('todo-list').innerHTML = items.filter(i => i.type === 'todo').map(item => {
+                const cat = categories.find(c => c.id === item.catId);
+                return `
+                    <div class="todo-item ${item.completed ? 'completed' : ''}">
+                        <div class="todo-top">
+                            <input type="checkbox" style="width:22px; height:22px" ${item.completed ? 'checked' : ''} onchange="toggleComplete(${item.id})">
+                            <span class="tag" style="background:${cat?.color || '#555'}">${cat?.name || '기타'}</span>
+                            <span style="font-weight:bold">${item.text}</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.85em; color:var(--text-dim)">
+                            <span>📅 ${item.date}${item.endDate ? ' ~ '+item.endDate : ''}</span>
+                            <button class="edit-btn" onclick="editItem(${item.id})">수정</button>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function toggleComplete(id, modalDate = null) {
+            const item = items.find(i => i.id === id);
+            if(item) { 
+                item.completed = !item.completed; 
+                saveData(); // 저장
+                renderTodoList(); 
+                renderCalendar(); 
+                if(modalDate) openModal(modalDate); 
+            }
+        }
+
+        function renderCalendar() {
+            const container = document.getElementById('calendar-container');
+            container.innerHTML = `<div class="day-header">일</div><div class="day-header">월</div><div class="day-header">화</div><div class="day-header">수</div><div class="day-header">목</div><div class="day-header">금</div><div class="day-header">토</div>`;
+            const year = currentDate.getFullYear(), month = currentDate.getMonth();
+            document.getElementById('current-month-display').innerText = `${year}년 ${month + 1}월`;
+            const firstDay = new Date(year, month, 1).getDay(), lastDate = new Date(year, month + 1, 0).getDate();
+            for (let i = 0; i < firstDay; i++) container.innerHTML += `<div class="day other-month"></div>`;
+            for (let d = 1; d <= lastDate; d++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const dayDiv = document.createElement('div');
+                dayDiv.className = 'day';
+                dayDiv.onclick = () => openModal(dateStr);
+                dayDiv.innerHTML = `<div>${d}</div>`;
+                items.filter(i => i.showInCal !== false).filter(i => i.endDate ? (dateStr >= i.date && dateStr <= i.endDate) : i.date === dateStr).forEach(item => {
+                    const cat = categories.find(c => c.id === item.catId);
+                    dayDiv.innerHTML += `<div class="event-mini" style="background:${cat?.color || '#555'}">.</div>`;
+                });
+                container.appendChild(dayDiv);
+            }
+        }
+
+        function openModal(date) {
+            document.getElementById('modal-date-title').innerText = `📅 ${date} 상세`;
+            const todoList = document.getElementById('modal-todo-list'), eventList = document.getElementById('modal-event-list');
+            todoList.innerHTML = ""; eventList.innerHTML = "";
+            items.filter(i => i.endDate ? (date >= i.date && date <= i.endDate) : i.date === date).forEach(item => {
+                const cat = categories.find(c => c.id === item.catId);
+                const html = `<div style="margin-bottom:10px; display:flex; align-items:center; gap:8px; background:#333; padding:8px; border-radius:6px;">
+                    ${item.type === 'todo' ? `<input type="checkbox" ${item.completed ? 'checked' : ''} onchange="toggleComplete(${item.id}, '${date}')">` : '📅'}
+                    <span class="tag" style="background:${cat?.color || '#555'}">${cat?.name || '기타'}</span><span style="flex:1; font-size:0.9em">${item.text}</span>
+                    <button class="edit-btn" onclick="editItem(${item.id}, '${date}')">수정</button>
+                </div>`;
+                item.type === 'todo' ? todoList.innerHTML += html : eventList.innerHTML += html;
+            });
+            document.getElementById('detail-modal').style.display = 'flex';
+        }
+        function closeModal() { document.getElementById('detail-modal').style.display = 'none'; }
+        function changeMonth(diff) { currentDate.setMonth(currentDate.getMonth() + diff); renderCalendar(); }
+        
+        function editItem(id, modalDate = null) {
+            const item = items.find(i => i.id === id);
+            const newText = prompt("수정할 내용을 입력하세요", item.text);
+            if(newText) { 
+                item.text = newText; 
+                saveData(); // 저장
+                renderTodoList(); 
+                renderCalendar(); 
+                if(modalDate) openModal(modalDate); 
+            }
+        }
+        
+        function editCategory(id) {
+            const cat = categories.find(c => c.id === id);
+            const newName = prompt("카테고리명 수정", cat.name);
+            if(newName) { 
+                cat.name = newName; 
+                saveData(); // 저장
+                updateCatSelects(); 
+                renderCategoryChips(); 
+                renderTodoList(); 
+                renderCalendar(); 
+            }
+        }
+    </script>
+</body>
+</html>
